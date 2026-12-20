@@ -196,6 +196,7 @@ cd frontend && npm test          # frontend tests
 - Branches: `feat/<topic>`, `fix/<topic>`, `docs/<topic>`, merged into `main` after review
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/)
 - Never commit secrets, datasets, model weights or recordings (enforced by `.gitignore`)
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contributor workflow and CI checks
 
 ## Responsible use
 
