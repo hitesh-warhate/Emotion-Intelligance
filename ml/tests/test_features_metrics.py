@@ -75,3 +75,13 @@ def test_classification_report_values() -> None:
     assert rep["unweighted_accuracy"] == pytest.approx((1 + 0.5 + 1) / 3)
     assert rep["confusion_matrix"][1] == [1, 1, 0]
     assert set(rep["per_class_f1"]) == set(LABELS)
+
+
+def test_visual_quality_handles_empty_frames() -> None:
+    from ramei_ml.features.quality import VISUAL_QUALITY, visual_quality
+
+    empty = np.zeros(0, dtype=np.float32)
+    q = visual_quality(empty, empty, empty, empty, empty)
+    assert q.shape == (len(VISUAL_QUALITY),)
+    assert np.isfinite(q).all()
+    assert q.tolist() == [0.0] * len(VISUAL_QUALITY)

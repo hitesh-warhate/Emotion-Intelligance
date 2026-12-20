@@ -55,7 +55,7 @@ def visual_quality(
 
     return np.array(
         [
-            float(present.mean()),
+            float(present.mean()) if present.size else 0.0,
             mean_present(det_conf),
             mean_present(face_area),
             math.log1p(mean_present(blur)),
