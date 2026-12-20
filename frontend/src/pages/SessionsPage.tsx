@@ -6,7 +6,7 @@ import { PageBody, PageHeader } from "@/components/layout/AppShell";
 import { Badge, Button, Card, EmotionChip, EmptyState, ErrorState, Skeleton, StatusBadge } from "@/components/ui/primitives";
 import { api } from "@/lib/api";
 import { MODALITY_LABEL } from "@/lib/emotions";
-import { dateTime, duration } from "@/lib/format";
+import { dateTime, duration, parsePageParam } from "@/lib/format";
 
 const STATUSES = ["", "completed", "processing", "failed"];
 const PAGE = 15;
@@ -15,7 +15,7 @@ export function SessionsPage() {
   const [params, setParams] = useSearchParams();
   const q = params.get("q") ?? "";
   const status = params.get("status") ?? "";
-  const page = Number(params.get("page") ?? 0);
+  const page = parsePageParam(params.get("page"));
   const set = (k: string, v: string) => {
     const next = new URLSearchParams(params);
     if (v) next.set(k, v);

@@ -28,6 +28,11 @@ export function ago(iso: string): string {
   return rtf.format(Math.round(diff / 86400), "day");
 }
 
+export function parsePageParam(raw: string | null | undefined): number {
+  const n = Number(raw ?? 0);
+  return Number.isInteger(n) && n > 0 ? n : 0;
+}
+
 export function dateTime(iso: string): string {
   return new Date(iso).toLocaleString(undefined, {
     month: "short",

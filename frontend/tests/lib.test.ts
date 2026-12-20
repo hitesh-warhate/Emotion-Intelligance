@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { EMOTION_COLOR, EMOTIONS, emotionColor, emotionLabel } from "../src/lib/emotions";
-import { clock, duration, pct } from "../src/lib/format";
+import { clock, duration, parsePageParam, pct } from "../src/lib/format";
 
 describe("format", () => {
   it("formats clock times", () => {
@@ -21,6 +21,15 @@ describe("format", () => {
     expect(pct(0.873)).toBe("87%");
     expect(pct(0.873, 1)).toBe("87.3%");
     expect(pct(undefined)).toBe("—");
+  });
+
+  it("sanitizes page query parameters", () => {
+    expect(parsePageParam(null)).toBe(0);
+    expect(parsePageParam("0")).toBe(0);
+    expect(parsePageParam("2")).toBe(2);
+    expect(parsePageParam("-1")).toBe(0);
+    expect(parsePageParam("1.5")).toBe(0);
+    expect(parsePageParam("abc")).toBe(0);
   });
 });
 
