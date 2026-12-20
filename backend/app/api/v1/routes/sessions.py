@@ -63,6 +63,13 @@ def _escape_like(term: str) -> str:
     return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 
+def _csv_cell(value: str) -> str:
+    """Prefix spreadsheet formula triggers so exported text stays literal."""
+    if value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return f"'{value}"
+    return value
+
+
 def _media_extension(filename: str | None) -> str:
     if not filename or "." not in filename:
         return ""
@@ -237,7 +244,7 @@ def export_session(
             [
                 x["start_ms"],
                 x["end_ms"],
-                x["emotion"],
+                _csv_cell(x["emotion"]),
                 x["confidence"],
                 x["abstained"],
                 x["valence"],
@@ -246,7 +253,7 @@ def export_session(
                 m["audio"]["reliability"],
                 m["text"]["reliability"],
                 m["visual"]["reliability"],
-                x["transcript"] or "",
+                _csv_cell(x["transcript"] or ""),
             ]
         )
     return Response(

@@ -157,3 +157,39 @@ def test_restart_recovers_interrupted_sessions(client: TestClient) -> None:
     assert status["live_empty"]["status"] == "failed"
     assert status["live_data"]["status"] == "completed"  # captured segments are kept
     assert status["live_data"]["summary"]["dominant"] == "happy"
+
+
+def test_csv_export_neutralizes_formula_injection(client: TestClient) -> None:
+    import csv
+    import io
+
+    from app.db.models import Segment
+    from app.db.session import SessionLocal
+
+    h = auth(client, "agent1@test.io")
+    r = client.post("/api/v1/sessions", headers=h, json={"mode": "upload", "consent": True})
+    sid = r.json()["id"]
+    mods = {
+        m: {"available": True, "reliability": 0.9, "weight": 1 / 3, "emotion": "neutral"}
+        for m in ("audio", "text", "visual")
+    }
+    with SessionLocal() as db:
+        db.add(
+            Segment(
+                session_id=sid,
+                idx=0,
+                start_ms=0,
+                end_ms=3000,
+                transcript="=HYPERLINK('http://evil.example')",
+                emotion="neutral",
+                confidence=0.8,
+                probabilities={"neutral": 0.8},
+                modalities=mods,
+            )
+        )
+        db.commit()
+
+    resp = client.get(f"/api/v1/sessions/{sid}/export?format=csv", headers=h)
+    assert resp.status_code == 200
+    rows = list(csv.reader(io.StringIO(resp.text)))
+    assert rows[1][-1] == "'=HYPERLINK('http://evil.example')"
