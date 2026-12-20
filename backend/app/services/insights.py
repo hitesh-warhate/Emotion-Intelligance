@@ -93,8 +93,8 @@ def build_summary(segments: list[dict[str, Any]], alerts: list[dict[str, Any]]) 
     trend = "stable"
     if len(decided) >= 4:
         half = len(decided) // 2
-        a = sum(s["valence"] for s in decided[:half]) / half
-        b = sum(s["valence"] for s in decided[half:]) / (len(decided) - half)
+        a = sum(s.get("valence") or 0 for s in decided[:half]) / half
+        b = sum(s.get("valence") or 0 for s in decided[half:]) / (len(decided) - half)
         trend = "improving" if b - a > 0.15 else "worsening" if a - b > 0.15 else "stable"
     points = [
         f"Dominant emotion: {dominant} ({share.get(dominant, 0) * 100:.0f}% of speech time).",

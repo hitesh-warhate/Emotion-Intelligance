@@ -15,7 +15,7 @@ MODS = {
 }
 
 
-def seg(i: int, emotion: str, valence: float = 0.0, abstained: bool = False) -> dict:
+def seg(i: int, emotion: str, valence: float | None = 0.0, abstained: bool = False) -> dict:
     return {
         "start_ms": i * 3000,
         "end_ms": (i + 1) * 3000,
@@ -44,6 +44,17 @@ def test_summary() -> None:
     assert s["dominant"] == "happy"
     assert abs(sum(s["distribution"].values()) - 1.0) < 1e-6
     assert build_summary([], [])["points"] == []
+
+
+def test_summary_handles_missing_valence_in_trend() -> None:
+    segs = [
+        seg(0, "sad", None),
+        seg(1, "sad", -0.5),
+        seg(2, "happy", 0.6),
+        seg(3, "happy", 0.8),
+    ]
+    s = build_summary(segs, [])
+    assert s["trend"] == "improving"
 
 
 def test_speech_segments_split_on_silence() -> None:
