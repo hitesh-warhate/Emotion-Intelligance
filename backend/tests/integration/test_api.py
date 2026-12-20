@@ -54,6 +54,9 @@ def test_session_lifecycle_and_isolation(client: TestClient) -> None:
 
     listed = client.get("/api/v1/sessions", headers=a1).json()
     assert any(s["id"] == sid for s in listed["items"])
+    assert client.get("/api/v1/sessions?q=%", headers=a1).json()["total"] == 0
+    assert client.get("/api/v1/sessions?limit=0", headers=a1).status_code == 422
+    assert client.get("/api/v1/sessions?offset=-1", headers=a1).status_code == 422
     others = client.get("/api/v1/sessions", headers=a2).json()["items"]
     assert all(s["id"] != sid for s in others)
 
@@ -63,6 +66,12 @@ def test_session_lifecycle_and_isolation(client: TestClient) -> None:
         files={"file": ("notes.txt", b"hello", "text/plain")},
     )
     assert bad.status_code == 415
+    no_ext = client.post(
+        f"/api/v1/sessions/{sid}/media",
+        headers=a1,
+        files={"file": ("wav", b"hello", "audio/wav")},
+    )
+    assert no_ext.status_code == 415
     fake = client.post(
         f"/api/v1/sessions/{sid}/media",
         headers=a1,

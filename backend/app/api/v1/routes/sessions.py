@@ -59,14 +59,24 @@ def create_session(body: SessionCreate, db: DB, user: CurrentUser) -> SessionOut
     return _out(db, s)
 
 
+def _escape_like(term: str) -> str:
+    return term.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+
+def _media_extension(filename: str | None) -> str:
+    if not filename or "." not in filename:
+        return ""
+    return "." + filename.rsplit(".", 1)[-1].lower()
+
+
 @router.get("", response_model=Page)
 def list_sessions(
     db: DB,
     user: CurrentUser,
     status_filter: Annotated[str | None, Query(alias="status")] = None,
     q: str | None = None,
-    limit: Annotated[int, Query(le=100)] = 20,
-    offset: int = 0,
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    offset: Annotated[int, Query(ge=0)] = 0,
 ) -> Page:
     stmt = select(AnalysisSession).where(AnalysisSession.org_id == user.org_id)
     if user.role == "agent":
@@ -74,7 +84,7 @@ def list_sessions(
     if status_filter:
         stmt = stmt.where(AnalysisSession.status == status_filter)
     if q:
-        stmt = stmt.where(AnalysisSession.title.ilike(f"%{q}%"))
+        stmt = stmt.where(AnalysisSession.title.ilike(f"%{_escape_like(q)}%", escape="\\"))
     total = db.scalar(select(func.count()).select_from(stmt.subquery())) or 0
     rows = db.scalars(
         stmt.order_by(AnalysisSession.created_at.desc()).limit(limit).offset(offset)
@@ -116,7 +126,7 @@ def upload_media(
     s = owned_session(db, session_id, user)
     if s.mode != "upload" or s.status not in ("pending", "failed"):
         raise HTTPException(status.HTTP_409_CONFLICT, "Session does not accept uploads")
-    ext = "." + (file.filename or "").rsplit(".", 1)[-1].lower()
+    ext = _media_extension(file.filename)
     if ext not in AUDIO_EXTS | VIDEO_EXTS:
         raise HTTPException(
             status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
