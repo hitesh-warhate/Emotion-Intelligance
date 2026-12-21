@@ -7,7 +7,7 @@ export function clock(ms: number): string {
 }
 
 export function duration(ms: number | null | undefined): string {
-  if (!ms) return "—";
+  if (ms === null || ms === undefined || !Number.isFinite(ms) || ms <= 0) return "—";
   const s = Math.round(ms / 1000);
   if (s < 60) return `${s}s`;
   const m = Math.floor(s / 60);

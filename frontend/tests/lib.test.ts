@@ -12,6 +12,9 @@ describe("format", () => {
 
   it("formats durations", () => {
     expect(duration(null)).toBe("—");
+    expect(duration(0)).toBe("—");
+    expect(duration(-5_000)).toBe("—");
+    expect(duration(Number.NaN)).toBe("—");
     expect(duration(42_000)).toBe("42s");
     expect(duration(125_000)).toBe("2m 5s");
     expect(duration(3_900_000)).toBe("1h 5m");
