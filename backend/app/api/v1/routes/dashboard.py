@@ -25,13 +25,17 @@ def stats(db: DB, user: CurrentUser) -> DashboardStats:
         if ids
         else []
     )
-    total_ms = sum(s.end_ms - s.start_ms for s in segs)
+    total_ms = sum(max(0, s.end_ms - s.start_ms) for s in segs)
     dist = Counter()
     for s in segs:
-        dist[s.emotion] += s.end_ms - s.start_ms
+        dist[s.emotion] += max(0, s.end_ms - s.start_ms)
     reliab = {}
     for m in ("audio", "text", "visual"):
-        vals = [s.modalities[m]["reliability"] for s in segs if s.modalities[m]["available"]]
+        vals = [
+            mod["reliability"]
+            for s in segs
+            if (mod := (s.modalities or {}).get(m)) and mod.get("available")
+        ]
         reliab[m] = round(sum(vals) / len(vals), 3) if vals else 0.0
     titles = {s.id: s.title for s in rows}
     return DashboardStats(
