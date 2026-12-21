@@ -20,13 +20,17 @@ def main() -> None:
     p.add_argument("--out", type=Path, default=Path("ramei-model-bundle.zip"))
     args = p.parse_args()
 
-    src = BUNDLES / args.name
+    bundles_root = BUNDLES.resolve()
+    src = (bundles_root / args.name).resolve()
+    if not src.is_relative_to(bundles_root) or src == bundles_root:
+        raise SystemExit(f"Invalid bundle name: {args.name!r}")
     if not (src / "manifest.json").is_file():
         raise SystemExit(f"No bundle at {src} (run ml/scripts/run_m2.py first, or check --name)")
     files = sorted(f for f in src.rglob("*") if f.is_file())
+    args.out.parent.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(args.out, "w", zipfile.ZIP_DEFLATED) as z:
         for f in files:
-            z.write(f, f.relative_to(BUNDLES).as_posix())
+            z.write(f, f.relative_to(bundles_root).as_posix())
     with zipfile.ZipFile(args.out) as z:
         if z.testzip() is not None:
             raise SystemExit("Zip verification failed")
