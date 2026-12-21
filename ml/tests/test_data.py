@@ -95,6 +95,7 @@ def test_crema_d_scan_reads_genders_from_demographics(tmp_path: Path) -> None:
     (tmp_path / "VideoDemographics.csv").write_text(
         "ActorID,Age,Sex,Race,Ethnicity\n1001,51,Male,Caucasian,Not Hispanic\n"
         "1002,21,Female,Caucasian,Not Hispanic\n"
+        ",30,Male,Caucasian,Not Hispanic\n"
     )
     records = {r.speaker_id: r for r in scan_dataset("crema_d", tmp_path)}
     assert set(records) == {"crema_d:1001", "crema_d:1002"}  # CAL is not a CREMA-D emotion

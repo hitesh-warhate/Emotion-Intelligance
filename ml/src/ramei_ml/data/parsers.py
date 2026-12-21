@@ -137,10 +137,12 @@ def load_crema_d_genders(root: Path) -> dict[str, str]:
     if csv_path is None:
         return {}
     genders = {}
-    for row in csv.DictReader(csv_path.open(encoding="utf-8-sig")):
-        sex = row.get("Sex", "").strip().lower()
-        if sex in ("male", "female"):
-            genders[row["ActorID"].strip()] = sex
+    with csv_path.open(encoding="utf-8-sig") as f:
+        for row in csv.DictReader(f):
+            actor_id = (row.get("ActorID") or "").strip()
+            sex = (row.get("Sex") or "").strip().lower()
+            if actor_id and sex in ("male", "female"):
+                genders[actor_id] = sex
     return genders
 
 
