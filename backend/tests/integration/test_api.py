@@ -1,5 +1,6 @@
 """API integration tests: auth, RBAC, org isolation, sessions lifecycle (TRD §7.2, §11)."""
 
+import pytest
 from fastapi.testclient import TestClient
 
 from tests.conftest import PASSWORD, auth
@@ -29,6 +30,15 @@ def test_endpoints_require_auth(client: TestClient) -> None:
     assert client.get("/api/v1/sessions").status_code == 401
     bad = {"Authorization": "Bearer not-a-token"}
     assert client.get("/api/v1/auth/me", headers=bad).status_code == 401
+
+
+@pytest.mark.parametrize("params", [{"limit": 0}, {"limit": 101}, {"offset": -1}])
+def test_session_pagination_rejects_out_of_range_values(
+    client: TestClient, params: dict[str, int]
+) -> None:
+    headers = auth(client, "admin@test.io")
+    response = client.get("/api/v1/sessions", headers=headers, params=params)
+    assert response.status_code == 422
 
 
 def test_session_requires_consent(client: TestClient) -> None:
