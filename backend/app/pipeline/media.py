@@ -123,7 +123,11 @@ def speech_segments(
 
 def fixed_windows(duration_s: float, size_s: float = 3.0) -> list[Window]:
     """Fallback for video without speech: consecutive fixed windows."""
-    n = max(1, int(duration_s // size_s))
+    if size_s <= 0:
+        raise ValueError("Window size must be positive")
+    if duration_s <= 0:
+        return []
+    n = int(np.ceil(duration_s / size_s))
     return [Window(i * size_s, min(duration_s, (i + 1) * size_s)) for i in range(n)]
 
 

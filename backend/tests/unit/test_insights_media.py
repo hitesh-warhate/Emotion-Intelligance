@@ -73,4 +73,15 @@ def test_long_speech_is_chunked_and_words_assigned() -> None:
     assert len(windows) == 3 and all(w.end_s - w.start_s <= 6.0 + 1e-6 for w in windows)
     words = [{"start": 0.1, "end": 0.4, "word": "hi"}, {"start": 5.0, "end": 5.4, "word": "x"}]
     assert [x["word"] for x in words_in(words, windows[0])] == ["hi"]
-    assert len(fixed_windows(10.0)) == 3
+    assert fixed_windows(10.0)[-1].end_s == 10.0
+
+
+def test_fixed_windows_cover_partial_tail_without_empty_window() -> None:
+    windows = fixed_windows(10.0)
+    assert [(w.start_s, w.end_s) for w in windows] == [
+        (0.0, 3.0),
+        (3.0, 6.0),
+        (6.0, 9.0),
+        (9.0, 10.0),
+    ]
+    assert fixed_windows(0.0) == []
