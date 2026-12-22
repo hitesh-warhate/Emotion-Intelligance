@@ -10,6 +10,10 @@ class TokenBucket:
     def __init__(
         self, capacity: int = 10, refill_per_s: float = 10 / 60, max_buckets: int = 10_000
     ) -> None:
+        if capacity < 1 or refill_per_s < 0 or max_buckets < 1:
+            raise ValueError(
+                "Capacity and bucket limit must be positive; refill rate cannot be negative"
+            )
         self.capacity, self.refill, self.max_buckets = capacity, refill_per_s, max_buckets
         self._buckets: dict[str, tuple[float, float]] = {}
         self._lock = threading.Lock()
