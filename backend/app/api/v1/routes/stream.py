@@ -12,6 +12,7 @@ Server -> client
 """
 
 import asyncio
+import json
 import logging
 from typing import Any
 
@@ -32,6 +33,14 @@ log = logging.getLogger("ramei.stream")
 SR = 16_000
 WINDOW_S = 3.0
 MAX_BACKLOG_S = 6.0  # skip ahead (keeping the latest window's frames) when analysis falls behind
+
+
+def _is_stop_command(message: str) -> bool:
+    try:
+        command = json.loads(message)
+    except json.JSONDecodeError:
+        return False
+    return isinstance(command, dict) and command.get("type") == "stop"
 
 
 def _analyze_window(
@@ -154,7 +163,7 @@ async def stream(websocket: WebSocket, session_id: str) -> None:
             if msg.get("type") == "websocket.disconnect":
                 break
             if msg.get("text"):
-                if '"stop"' in msg["text"]:
+                if _is_stop_command(msg["text"]):
                     break
                 continue
             data = msg.get("bytes") or b""
