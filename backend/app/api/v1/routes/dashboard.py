@@ -1,3 +1,4 @@
+import math
 from collections import Counter
 
 from fastapi import APIRouter
@@ -32,9 +33,13 @@ def stats(db: DB, user: CurrentUser) -> DashboardStats:
     reliab = {}
     for m in ("audio", "text", "visual"):
         vals = [
-            mod["reliability"]
+            rel
             for s in segs
-            if (mod := (s.modalities or {}).get(m)) and mod.get("available")
+            if (mod := (s.modalities or {}).get(m))
+            and mod.get("available")
+            and isinstance((rel := mod.get("reliability")), (int, float))
+            and not isinstance(rel, bool)
+            and math.isfinite(rel)
         ]
         reliab[m] = round(sum(vals) / len(vals), 3) if vals else 0.0
     titles = {s.id: s.title for s in rows}

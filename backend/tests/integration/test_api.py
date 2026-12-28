@@ -234,3 +234,66 @@ def test_dashboard_stats_handles_partial_modalities(client: TestClient) -> None:
     assert after["hours_analyzed"] == before["hours_analyzed"]
     assert after["mean_reliability"]["text"] == before["mean_reliability"]["text"]
     assert after["mean_reliability"]["visual"] == before["mean_reliability"]["visual"]
+
+
+def test_csv_export_handles_missing_modalities(client: TestClient) -> None:
+    import csv
+    import io
+
+    from app.db.models import Segment
+    from app.db.session import SessionLocal
+
+    h = auth(client, "agent1@test.io")
+    r = client.post("/api/v1/sessions", headers=h, json={"mode": "upload", "consent": True})
+    sid = r.json()["id"]
+    with SessionLocal() as db:
+        db.add(
+            Segment(
+                session_id=sid,
+                idx=0,
+                start_ms=0,
+                end_ms=1500,
+                transcript="hello",
+                emotion="neutral",
+                confidence=0.8,
+                probabilities={"neutral": 0.8},
+                modalities={"audio": {"available": True, "reliability": 0.75}},
+            )
+        )
+        db.commit()
+
+    resp = client.get(f"/api/v1/sessions/{sid}/export?format=csv", headers=h)
+    assert resp.status_code == 200
+    rows = list(csv.reader(io.StringIO(resp.text)))
+    assert rows[1][8:11] == ["0.75", "", ""]
+
+
+def test_dashboard_stats_ignores_non_numeric_reliability(client: TestClient) -> None:
+    from app.db.models import Segment
+    from app.db.session import SessionLocal
+
+    h = auth(client, "agent1@test.io")
+    r = client.post("/api/v1/sessions", headers=h, json={"mode": "upload", "consent": True})
+    sid = r.json()["id"]
+    with SessionLocal() as db:
+        db.add(
+            Segment(
+                session_id=sid,
+                idx=0,
+                start_ms=0,
+                end_ms=1000,
+                emotion="neutral",
+                confidence=0.5,
+                probabilities={"neutral": 0.5},
+                modalities={
+                    "audio": {"available": True, "reliability": None},
+                    "text": {"available": True, "reliability": True},
+                    "visual": {"available": True, "reliability": "bad"},
+                },
+            )
+        )
+        db.commit()
+
+    resp = client.get("/api/v1/dashboard/stats", headers=h)
+    assert resp.status_code == 200
+    assert resp.json()["mean_reliability"]["audio"] >= 0.0
