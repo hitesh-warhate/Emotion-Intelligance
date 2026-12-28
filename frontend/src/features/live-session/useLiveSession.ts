@@ -77,16 +77,21 @@ export function useLiveSession() {
         ws.current = socket;
 
         socket.onmessage = (ev) => {
-          const msg = JSON.parse(ev.data as string);
+          let msg: Record<string, unknown>;
+          try {
+            msg = JSON.parse(ev.data as string);
+          } catch {
+            return;
+          }
           if (msg.type === "status") {
             if (msg.state === "loading_models") setState("loading_models");
             if (msg.state === "ready") setState("live");
             if (msg.state === "degraded") setDegraded(true);
             if (msg.state === "closed") setState("ended");
           } else if (msg.type === "segment_result") {
-            setSegments((prev) => [...prev, msg as Segment]);
+            setSegments((prev) => [...prev, msg as unknown as Segment]);
           } else if (msg.type === "alert") {
-            setAlerts((prev) => [...prev, { id: `${msg.rule}-${msg.start_ms}`, acknowledged: false, ...msg } as Alert]);
+            setAlerts((prev) => [...prev, { id: `${msg.rule}-${msg.start_ms}`, acknowledged: false, ...msg } as unknown as Alert]);
           } else if (msg.type === "error") {
             setError(String(msg.detail));
           }
@@ -97,8 +102,38 @@ export function useLiveSession() {
           setState((s) => (s === "error" ? s : "ended"));
         };
         await new Promise<void>((resolve, reject) => {
-          socket.onopen = () => resolve();
-          setTimeout(() => reject(new Error("Timed out connecting to the server")), 10_000);
+          let settled = false;
+          const timerId = window.setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            reject(new Error("Timed out connecting to the server"));
+          }, 10_000);
+          socket.onopen = () => {
+            if (settled) return;
+            settled = true;
+            window.clearTimeout(timerId);
+            resolve();
+          };
+          socket.addEventListener(
+            "close",
+            () => {
+              if (settled) return;
+              settled = true;
+              window.clearTimeout(timerId);
+              reject(new Error("Connection closed before opening"));
+            },
+            { once: true },
+          );
+          socket.addEventListener(
+            "error",
+            () => {
+              if (settled) return;
+              settled = true;
+              window.clearTimeout(timerId);
+              reject(new Error("Connection to the analysis server failed."));
+            },
+            { once: true },
+          );
         });
         socket.send(JSON.stringify({ type: "start" }));
 
@@ -170,14 +205,10 @@ export function useLiveSession() {
 
   const stop = useCallback(() => {
     setState("stopping");
-    if (timer.current) window.clearInterval(timer.current);
-    if (clockTimer.current) window.clearInterval(clockTimer.current);
-    media.current?.getTracks().forEach((t) => t.stop());
-    ctx.current?.close().catch(() => {});
-    ctx.current = null;
+    cleanup();
     if (ws.current?.readyState === WebSocket.OPEN) ws.current.send(JSON.stringify({ type: "stop" }));
     else setState("ended");
-  }, []);
+  }, [cleanup]);
 
   return { state, error, sessionId, segments, alerts, level, stream, degraded, elapsed, start, stop };
 }
