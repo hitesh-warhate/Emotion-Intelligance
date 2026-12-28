@@ -143,8 +143,9 @@ async def stream(websocket: WebSocket, session_id: str) -> None:
             )
             db.add(seg)
             s = db.get(AnalysisSession, session_id)
-            s.duration_ms = int(end * 1000)
-            s.model_version = engine.version
+            if s is not None:
+                s.duration_ms = int(end * 1000)
+                s.model_version = engine.version
             db.commit()
             payload = segment_to_dict(seg)
         results.append(payload)
@@ -206,8 +207,9 @@ async def stream(websocket: WebSocket, session_id: str) -> None:
         else:
             with SessionLocal() as db:
                 s = db.get(AnalysisSession, session_id)
-                s.status = "completed"
-                db.commit()
+                if s is not None:
+                    s.status = "completed"
+                    db.commit()
         try:
             await websocket.send_json(
                 {"type": "status", "state": "closed", "segments": len(results)}
