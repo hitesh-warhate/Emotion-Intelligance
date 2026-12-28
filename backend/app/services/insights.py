@@ -66,10 +66,10 @@ def build_summary(segments: list[dict[str, Any]], alerts: list[dict[str, Any]]) 
         return {"headline": "No speech or faces detected.", "points": [], "distribution": {}}
     decided = [s for s in segments if not s["abstained"]]
     dist = Counter(s["emotion"] for s in segments)
-    total_ms = sum(s["end_ms"] - s["start_ms"] for s in segments)
+    total_ms = sum(max(0, s["end_ms"] - s["start_ms"]) for s in segments)
     share = {
         e: round(
-            sum(s["end_ms"] - s["start_ms"] for s in segments if s["emotion"] == e)
+            sum(max(0, s["end_ms"] - s["start_ms"]) for s in segments if s["emotion"] == e)
             / max(total_ms, 1),
             3,
         )
@@ -78,18 +78,17 @@ def build_summary(segments: list[dict[str, Any]], alerts: list[dict[str, Any]]) 
     dominant = max((e for e in share if e != "uncertain"), key=share.get, default="uncertain")
     neg = sum(v for e, v in share.items() if e in NEGATIVE)
     mean_val = sum(s.get("valence") or 0 for s in decided) / max(len(decided), 1)
-    reliab = {
-        m: round(
-            sum(
-                s["modalities"][m]["reliability"]
-                for s in segments
-                if s["modalities"][m]["available"]
-            )
-            / max(1, sum(s["modalities"][m]["available"] for s in segments)),
-            3,
-        )
-        for m in ("audio", "text", "visual")
-    }
+    reliab = {}
+    for m in ("audio", "text", "visual"):
+        vals = [
+            mod["reliability"]
+            for s in segments
+            if (mod := (s.get("modalities") or {}).get(m))
+            and mod.get("available")
+            and isinstance(mod.get("reliability"), (int, float))
+            and not isinstance(mod.get("reliability"), bool)
+        ]
+        reliab[m] = round(sum(vals) / len(vals), 3) if vals else 0.0
     trend = "stable"
     if len(decided) >= 4:
         half = len(decided) // 2
