@@ -239,7 +239,7 @@ def export_session(
         ]
     )
     for x in segs:
-        m = x["modalities"]
+        m = x.get("modalities") or {}
         w.writerow(
             [
                 x["start_ms"],
@@ -250,9 +250,9 @@ def export_session(
                 x["valence"],
                 x["arousal"],
                 x["conflict"],
-                m["audio"]["reliability"],
-                m["text"]["reliability"],
-                m["visual"]["reliability"],
+                (m.get("audio") or {}).get("reliability", ""),
+                (m.get("text") or {}).get("reliability", ""),
+                (m.get("visual") or {}).get("reliability", ""),
                 _csv_cell(x["transcript"] or ""),
             ]
         )
