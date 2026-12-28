@@ -57,7 +57,7 @@ export function SessionsPage() {
               type="search"
               aria-label="Search sessions by title"
               placeholder="Search by title"
-              defaultValue={q}
+              value={q}
               onChange={(e) => set("q", e.target.value)}
               className="h-9 w-full rounded border border-border bg-surface pl-8 pr-3 text-sm placeholder:text-faint focus:border-accent focus:outline-none"
             />
