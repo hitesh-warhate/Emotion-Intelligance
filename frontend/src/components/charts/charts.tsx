@@ -140,7 +140,7 @@ export function ReliabilityChart({ segments, height = 180 }: { segments: Segment
   const t = useTokens();
   const data = segments.map((s) => ({
     t: s.start_ms,
-    ...Object.fromEntries(MODALITIES.map((m) => [m, s.modalities[m].available ? s.modalities[m].reliability : null])),
+    ...Object.fromEntries(MODALITIES.map((m) => [m, s.modalities[m]?.available ? s.modalities[m].reliability : null])),
   }));
   return (
     <ResponsiveContainer width="100%" height={height}>
@@ -200,7 +200,7 @@ export function DistributionBars({ distribution }: { distribution: Record<string
           <div className="h-2 overflow-hidden rounded-full bg-subtle">
             <div
               className="h-full rounded-full"
-              style={{ width: `${v * 100}%`, background: EMOTION_COLOR[e as keyof typeof EMOTION_COLOR] ?? EMOTION_COLOR.uncertain }}
+              style={{ width: `${Math.min(100, Math.max(0, v * 100))}%`, background: EMOTION_COLOR[e as keyof typeof EMOTION_COLOR] ?? EMOTION_COLOR.uncertain }}
             />
           </div>
           <span className="num text-right text-muted">{pct(v)}</span>
