@@ -23,6 +23,7 @@ from app.services.narrative import add_narrative
 
 log = logging.getLogger("ramei.analysis")
 _jobs: dict[str, threading.Thread] = {}
+_jobs_lock = threading.Lock()
 
 
 def segment_to_dict(s: Segment) -> dict[str, Any]:
@@ -47,6 +48,8 @@ def segment_to_dict(s: Segment) -> dict[str, Any]:
 def _set(session_id: str, **fields: Any) -> None:
     with SessionLocal() as db:
         s = db.get(AnalysisSession, session_id)
+        if s is None:
+            return
         for k, v in fields.items():
             setattr(s, k, v)
         db.commit()
@@ -56,13 +59,15 @@ def finalize(session_id: str) -> None:
     """Compute alerts and summary from stored segments and mark the session completed."""
     with SessionLocal() as db:
         session = db.get(AnalysisSession, session_id)
+        if session is None:
+            return
         segs = [segment_to_dict(s) for s in session.segments]
         for a in session.alerts:
             db.delete(a)
         alerts = compute_alerts(segs)
         for a in alerts:
             db.add(Alert(session_id=session_id, **a))
-        used = sorted({m for s in segs for m, i in s["modalities"].items() if i["available"]})
+        used = sorted({m for s in segs for m, i in s["modalities"].items() if i.get("available")})
         session.modalities_used = used
         session.summary = add_narrative(build_summary(segs, alerts), alerts)
         session.status, session.progress = "completed", 100
@@ -149,7 +154,8 @@ def analyze_file(session_id: str, path: Path) -> None:
                     )
                 )
                 s = db.get(AnalysisSession, session_id)
-                s.progress = 5 + int(90 * (i + 1) / len(windows))
+                if s is not None:
+                    s.progress = 5 + int(90 * (i + 1) / len(windows))
                 db.commit()
         finalize(session_id)
     except Exception as exc:  # noqa: BLE001 - job boundary: record the failure
@@ -158,7 +164,8 @@ def analyze_file(session_id: str, path: Path) -> None:
     finally:
         if not settings.store_raw_media:
             path.unlink(missing_ok=True)
-        _jobs.pop(session_id, None)
+        with _jobs_lock:
+            _jobs.pop(session_id, None)
 
 
 def start_analysis(session_id: str, path: Path) -> None:
@@ -166,7 +173,8 @@ def start_analysis(session_id: str, path: Path) -> None:
     t = threading.Thread(
         target=analyze_file, args=(session_id, path), daemon=True, name=f"analysis-{session_id[:8]}"
     )
-    _jobs[session_id] = t
+    with _jobs_lock:
+        _jobs[session_id] = t
     t.start()
 
 
@@ -198,4 +206,5 @@ def recover_interrupted() -> int:
 
 
 def running_jobs() -> int:
-    return len(_jobs)
+    with _jobs_lock:
+        return len(_jobs)
