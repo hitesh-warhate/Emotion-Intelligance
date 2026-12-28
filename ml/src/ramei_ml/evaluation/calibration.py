@@ -21,6 +21,8 @@ def fit_temperature(logits: np.ndarray, y: np.ndarray, max_iter: int = 200) -> f
 
 
 def softmax(logits: np.ndarray, temperature: float = 1.0) -> np.ndarray:
+    if not np.isfinite(temperature) or temperature <= 0:
+        raise ValueError("temperature must be a positive finite number")
     z = logits / temperature
     z = z - z.max(axis=1, keepdims=True)
     e = np.exp(z)
