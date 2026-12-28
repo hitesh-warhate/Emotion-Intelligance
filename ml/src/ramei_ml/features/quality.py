@@ -25,6 +25,8 @@ def audio_quality(y: np.ndarray, sr: int = 16_000, frame: int = 400, hop: int = 
     SNR ~ loud-frame energy (90th pct) vs quiet-frame energy (10th pct): with stationary noise
     the quiet frames approximate the noise floor.
     """
+    if sr <= 0 or frame <= 0 or hop <= 0:
+        raise ValueError("sr, frame, and hop must be positive")
     if y.size < frame:
         y = np.pad(y, (0, frame - y.size))
     n = 1 + (y.size - frame) // hop
@@ -79,12 +81,14 @@ def crops_blur_brightness(crops: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 def text_quality(
     avg_logprob: float, no_speech_prob: float, compression_ratio: float, n_words: int
 ) -> np.ndarray:
+    if n_words < 0:
+        raise ValueError("n_words must be non-negative")
     empty = n_words == 0
     return np.array(
         [
             -5.0 if empty or not math.isfinite(avg_logprob) else avg_logprob,
-            no_speech_prob,
-            compression_ratio,
+            no_speech_prob if math.isfinite(no_speech_prob) else 0.0,
+            compression_ratio if math.isfinite(compression_ratio) else 1.0,
             math.log1p(n_words),
             float(empty),
         ],
