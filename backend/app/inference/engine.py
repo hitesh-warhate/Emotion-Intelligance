@@ -275,9 +275,9 @@ class InferenceEngine:
             notes.append(
                 f"{names[top]} carried the most weight ({avail[top]['weight'] * 100:.0f}%)"
             )
-            emotions = {i["emotion"] for i in avail.values() if i["reliability"] >= 0.5}
-            if len(avail) > 1 and len(emotions) == 1:
-                notes.append(f"Reliable cues agree on {emotions.pop()}")
+            emotions = [i["emotion"] for i in avail.values() if i["reliability"] >= 0.5]
+            if len(emotions) > 1 and len(set(emotions)) == 1:
+                notes.append(f"Reliable cues agree on {emotions[0]}")
         if conflict:
             notes.append("Reliable cues disagree — possible mixed emotion or sarcasm")
         if abstained:
