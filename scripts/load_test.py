@@ -22,11 +22,15 @@ ENDPOINTS = ("/health", "/auth/me", "/sessions?limit=20", "/dashboard/stats")
 
 def read_password(path: Path, email: str) -> str:
     """backend/.dev-credentials holds 'email role password' lines written by app.cli create-user."""
+    target = email.lower().strip()
     for line in path.read_text(encoding="utf-8").splitlines():
-        parts = line.split()
-        if len(parts) == 3 and parts[0] == email:
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        parts = stripped.split()
+        if len(parts) == 3 and parts[0].lower() == target:
             return parts[2]
-    raise SystemExit(f"No password for {email} in {path}")
+    raise SystemExit(f"No password for {target} in {path}")
 
 
 async def user(client: httpx.AsyncClient, headers: dict, deadline: float, out: list) -> None:
@@ -42,7 +46,9 @@ async def user(client: httpx.AsyncClient, headers: dict, deadline: float, out: l
         i += 1
 
 
-def pct(values: list[float], q: float) -> float:
+def pct(values: list[float], q: int) -> float:
+    if not 1 <= q <= 99:
+        raise ValueError("q must be between 1 and 99")
     return statistics.quantiles(values, n=100)[q - 1] * 1000 if len(values) > 1 else 0.0
 
 
@@ -56,6 +62,10 @@ async def main() -> None:
     p.add_argument("--seconds", type=float, default=20)
     p.add_argument("--json", type=Path, help="also write the results to this file")
     args = p.parse_args()
+    if args.users < 1:
+        raise SystemExit("--users must be at least 1")
+    if args.seconds <= 0:
+        raise SystemExit("--seconds must be positive")
 
     password = args.password or read_password(args.password_file, args.email)
     limits = httpx.Limits(max_connections=args.users, max_keepalive_connections=args.users)
@@ -89,6 +99,7 @@ async def main() -> None:
     }
     print(json.dumps(report, indent=2))
     if args.json:
+        args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(report, indent=2), encoding="utf-8")
 
 
