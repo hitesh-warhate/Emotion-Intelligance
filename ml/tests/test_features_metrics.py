@@ -85,3 +85,75 @@ def test_visual_quality_handles_empty_frames() -> None:
     assert q.shape == (len(VISUAL_QUALITY),)
     assert np.isfinite(q).all()
     assert q.tolist() == [0.0] * len(VISUAL_QUALITY)
+
+
+def test_ece_includes_zero_confidence_and_handles_empty() -> None:
+    assert expected_calibration_error(np.zeros((0, 3)), np.zeros(0, dtype=int)) == 0.0
+    probs = np.array([[0.0, 0.0, 0.0]])
+    y = np.array([1])
+    assert expected_calibration_error(probs, y) == pytest.approx(0.0)
+    with pytest.raises(ValueError, match="n_bins"):
+        expected_calibration_error(probs, y, n_bins=0)
+
+
+def test_classification_report_rejects_empty_input() -> None:
+    with pytest.raises(ValueError, match="empty"):
+        classification_report(np.zeros(0, dtype=int), np.zeros((0, 3)), LABELS)
+
+
+def test_softmax_rejects_invalid_temperature() -> None:
+    from ramei_ml.evaluation.calibration import softmax
+
+    logits = np.array([[1.0, 2.0, 3.0]])
+    for bad in (0.0, -1.0, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="temperature"):
+            softmax(logits, temperature=bad)
+
+
+def test_quality_extractors_validate_inputs() -> None:
+    from ramei_ml.features.quality import audio_quality, text_quality
+
+    with pytest.raises(ValueError, match="positive"):
+        audio_quality(np.zeros(100, dtype=np.float32), sr=0)
+    with pytest.raises(ValueError, match="non-negative"):
+        text_quality(-0.5, 0.1, 1.0, -1)
+    q = text_quality(-0.5, float("nan"), float("inf"), 3)
+    assert np.isfinite(q).all()
+    assert q[1] == pytest.approx(0.0)
+    assert q[2] == pytest.approx(1.0)
+
+
+def test_read_frames_releases_capture_on_error_and_handles_bad_fps(monkeypatch) -> None:
+    from ramei_ml.features import video
+
+    class FakeCap:
+        def __init__(self, fps: float, fail: bool = False) -> None:
+            self.fps = fps
+            self.fail = fail
+            self.released = False
+
+        def get(self, prop: int) -> float:
+            return 10.0 if prop == video.cv2.CAP_PROP_FRAME_COUNT else self.fps
+
+        def set(self, prop: int, val: int) -> bool:
+            return True
+
+        def read(self):
+            if self.fail:
+                raise RuntimeError("boom")
+            return False, None
+
+        def release(self) -> None:
+            self.released = True
+
+    cap = FakeCap(float("nan"))
+    monkeypatch.setattr(video.cv2, "VideoCapture", lambda _: cap)
+    frames, n_total, fps = video.read_frames(Path("fake.mp4"), 2)
+    assert len(frames) == 2 and n_total == 10 and fps == 30.0
+    assert cap.released is True
+
+    broken = FakeCap(25.0, fail=True)
+    monkeypatch.setattr(video.cv2, "VideoCapture", lambda _: broken)
+    with pytest.raises(RuntimeError, match="boom"):
+        video.read_frames(Path("fake.mp4"), 2)
+    assert broken.released is True
