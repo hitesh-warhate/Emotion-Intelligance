@@ -85,3 +85,73 @@ def test_fixed_windows_cover_partial_tail_without_empty_window() -> None:
         (9.0, 10.0),
     ]
     assert fixed_windows(0.0) == []
+
+
+def test_summary_handles_missing_modalities_and_negative_durations() -> None:
+    segs = [
+        {
+            "start_ms": 5000,
+            "end_ms": 2000,
+            "emotion": "sad",
+            "valence": -0.5,
+            "abstained": False,
+            "modalities": {"audio": {"available": True, "reliability": 0.6}},
+        },
+        {
+            "start_ms": 6000,
+            "end_ms": 9000,
+            "emotion": "happy",
+            "valence": 0.7,
+            "abstained": False,
+            "modalities": {"audio": {"available": True, "reliability": None}},
+        },
+    ]
+    s = build_summary(segs, [])
+    assert s["dominant"] == "happy"
+    assert s["mean_reliability"] == {"audio": 0.6, "text": 0.0, "visual": 0.0}
+
+
+def test_speech_segments_validates_window_bounds() -> None:
+    import pytest
+
+    audio = np.zeros(SR, dtype=np.float32)
+    with pytest.raises(ValueError, match="min_s"):
+        speech_segments(audio, min_s=-0.5)
+    with pytest.raises(ValueError, match="max_s"):
+        speech_segments(audio, max_s=0.0)
+
+
+def test_video_info_releases_capture_on_error_and_rejects_nan_fps(monkeypatch) -> None:
+    from pathlib import Path
+
+    from app.pipeline import media
+
+    class FakeCap:
+        def __init__(self, fps: float, fail: bool = False) -> None:
+            self.fps = fps
+            self.fail = fail
+            self.released = False
+
+        def get(self, prop: int) -> float:
+            return 100.0 if prop == media.cv2.CAP_PROP_FRAME_COUNT else self.fps
+
+        def read(self):
+            if self.fail:
+                raise RuntimeError("decode boom")
+            return True, np.zeros((1, 1, 3), dtype=np.uint8)
+
+        def release(self) -> None:
+            self.released = True
+
+    cap = FakeCap(float("nan"))
+    monkeypatch.setattr(media.cv2, "VideoCapture", lambda _: cap)
+    assert media.video_info(Path("fake.mp4")) == (False, 0.0)
+    assert cap.released is True
+
+    broken = FakeCap(30.0, fail=True)
+    monkeypatch.setattr(media.cv2, "VideoCapture", lambda _: broken)
+    try:
+        media.video_info(Path("fake.mp4"))
+    except RuntimeError:
+        pass
+    assert broken.released is True

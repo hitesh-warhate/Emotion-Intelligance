@@ -52,11 +52,13 @@ def decode_audio(path: Path) -> np.ndarray:
 def video_info(path: Path) -> tuple[bool, float]:
     """(has a video stream with frames, duration seconds)."""
     cap = cv2.VideoCapture(str(path))
-    frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    fps = cap.get(cv2.CAP_PROP_FPS) or 0.0
-    ok, _ = cap.read()
-    cap.release()
-    if not ok or frames <= 0 or fps <= 0:
+    try:
+        frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
+        ok, _ = cap.read()
+    finally:
+        cap.release()
+    if not ok or frames <= 0 or not np.isfinite(fps) or fps <= 0:
         return False, 0.0
     return True, frames / fps
 
@@ -98,6 +100,8 @@ def speech_segments(
     """Energy-based speech segmentation into 1-6 s utterance windows."""
     import librosa
 
+    if min_s < 0 or max_s <= 0:
+        raise ValueError("min_s must be non-negative and max_s must be positive")
     if audio.size < SR * 0.5:
         return []
     intervals = librosa.effects.split(audio, top_db=top_db, frame_length=1024, hop_length=256)
