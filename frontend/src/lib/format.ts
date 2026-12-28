@@ -1,4 +1,5 @@
 export function clock(ms: number): string {
+  if (!Number.isFinite(ms)) return "0:00";
   const s = Math.max(0, Math.floor(ms / 1000));
   const h = Math.floor(s / 3600);
   const m = Math.floor((s % 3600) / 60);
@@ -15,12 +16,14 @@ export function duration(ms: number | null | undefined): string {
 }
 
 export function pct(v: number | null | undefined, digits = 0): string {
-  return v === null || v === undefined ? "—" : `${(v * 100).toFixed(digits)}%`;
+  return v === null || v === undefined || !Number.isFinite(v) ? "—" : `${(v * 100).toFixed(digits)}%`;
 }
 
 const rtf = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 export function ago(iso: string): string {
-  const diff = (new Date(iso).getTime() - Date.now()) / 1000;
+  const ts = new Date(iso).getTime();
+  if (!Number.isFinite(ts)) return "—";
+  const diff = (ts - Date.now()) / 1000;
   const abs = Math.abs(diff);
   if (abs < 60) return rtf.format(Math.round(diff), "second");
   if (abs < 3600) return rtf.format(Math.round(diff / 60), "minute");
@@ -34,7 +37,9 @@ export function parsePageParam(raw: string | null | undefined): number {
 }
 
 export function dateTime(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return "—";
+  return d.toLocaleString(undefined, {
     month: "short",
     day: "numeric",
     hour: "2-digit",
