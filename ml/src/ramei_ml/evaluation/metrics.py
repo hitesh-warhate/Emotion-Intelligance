@@ -15,12 +15,16 @@ from sklearn.metrics import (
 
 def expected_calibration_error(probs: np.ndarray, y_true: np.ndarray, n_bins: int = 15) -> float:
     """ECE with equal-width confidence bins."""
+    if n_bins < 1:
+        raise ValueError("n_bins must be at least 1")
+    if len(y_true) == 0:
+        return 0.0
     conf = probs.max(axis=1)
     correct = (probs.argmax(axis=1) == y_true).astype(float)
     edges = np.linspace(0.0, 1.0, n_bins + 1)
     ece = 0.0
-    for lo, hi in zip(edges[:-1], edges[1:], strict=True):
-        in_bin = (conf > lo) & (conf <= hi)
+    for idx, (lo, hi) in enumerate(zip(edges[:-1], edges[1:], strict=True)):
+        in_bin = (conf >= lo) & (conf <= hi) if idx == 0 else (conf > lo) & (conf <= hi)
         if in_bin.any():
             ece += in_bin.mean() * abs(correct[in_bin].mean() - conf[in_bin].mean())
     return float(ece)
@@ -41,6 +45,8 @@ def classification_report(
     y_true: np.ndarray, probs: np.ndarray, labels: list[str]
 ) -> dict[str, Any]:
     """WA, UA, macro-F1, per-class F1, calibration metrics and confusion matrix."""
+    if len(y_true) == 0:
+        raise ValueError("y_true must not be empty")
     y_pred = probs.argmax(axis=1)
     class_ids = list(range(len(labels)))
     per_class = f1_score(y_true, y_pred, labels=class_ids, average=None, zero_division=0)
