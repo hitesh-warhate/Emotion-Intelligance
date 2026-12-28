@@ -128,7 +128,7 @@ export const api = {
     a.href = url;
     a.download = `ramei-session-${id.slice(0, 8)}.${format}`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   },
 };
 

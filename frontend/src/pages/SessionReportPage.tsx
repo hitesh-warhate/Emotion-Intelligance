@@ -20,6 +20,7 @@ export function SessionReportPage() {
   const qc = useQueryClient();
   const [selected, setSelected] = useState<Segment | null>(null);
   const [tab, setTab] = useState<ChartTab>("reliability");
+  const [exportError, setExportError] = useState<string | null>(null);
 
   const session = useQuery({
     queryKey: ["session", id],
@@ -53,6 +54,15 @@ export function SessionReportPage() {
     },
   });
 
+  const exportFile = async (format: "csv" | "json") => {
+    setExportError(null);
+    try {
+      await api.download(id, format);
+    } catch (e) {
+      setExportError(e instanceof Error ? e.message : "Export failed");
+    }
+  };
+
   const segs = useMemo(() => segments.data ?? [], [segments.data]);
   const current = selected ?? segs.find((s) => !s.abstained) ?? segs[0] ?? null;
 
@@ -82,10 +92,10 @@ export function SessionReportPage() {
           s && (
             <>
               <StatusBadge status={s.status} />
-              <Button size="sm" icon={Download} disabled={!segs.length} onClick={() => api.download(id, "csv")}>
+              <Button size="sm" icon={Download} disabled={!segs.length} onClick={() => void exportFile("csv")}>
                 CSV
               </Button>
-              <Button size="sm" icon={FileJson} disabled={!segs.length} onClick={() => api.download(id, "json")}>
+              <Button size="sm" icon={FileJson} disabled={!segs.length} onClick={() => void exportFile("json")}>
                 JSON
               </Button>
               <Button
@@ -103,6 +113,13 @@ export function SessionReportPage() {
         }
       />
       <PageBody className="space-y-6">
+        {exportError && (
+          <Card className="border-danger/40 p-3">
+            <p role="alert" className="text-xs text-danger">
+              Export failed: {exportError}
+            </p>
+          </Card>
+        )}
         {s && running && (
           <Card className="flex items-center gap-4 p-4" aria-live="polite">
             <Loader2 className="h-5 w-5 animate-spin text-accent" aria-hidden />
