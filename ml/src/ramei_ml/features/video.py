@@ -143,16 +143,19 @@ def read_frames(
     Returns (frames, total frame count, fps).
     """
     cap = cv2.VideoCapture(str(video_path))
-    n_total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
-    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
-    first = int(start_s * fps) if start_s is not None else 0
-    last = min(n_total, int(end_s * fps)) if end_s is not None else n_total
-    frames: list[np.ndarray | None] = []
-    for idx in first + sample_frame_indices(max(0, last - first), n):
-        cap.set(cv2.CAP_PROP_POS_FRAMES, int(idx))
-        ok, bgr = cap.read()
-        frames.append(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB) if ok else None)
-    cap.release()
+    try:
+        n_total = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))
+        raw_fps = float(cap.get(cv2.CAP_PROP_FPS) or 0.0)
+        fps = raw_fps if np.isfinite(raw_fps) and raw_fps > 0 else 30.0
+        first = int(start_s * fps) if start_s is not None else 0
+        last = min(n_total, int(end_s * fps)) if end_s is not None else n_total
+        frames: list[np.ndarray | None] = []
+        for idx in first + sample_frame_indices(max(0, last - first), n):
+            cap.set(cv2.CAP_PROP_POS_FRAMES, int(idx))
+            ok, bgr = cap.read()
+            frames.append(cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB) if ok else None)
+    finally:
+        cap.release()
     frames += [None] * (n - len(frames))
     return frames, n_total, fps
 
