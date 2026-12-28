@@ -23,8 +23,9 @@ export function UploadPage() {
     setError(null);
     if (!f) return;
     if (f.size > MAX_MB * 1024 * 1024) return setError(`File is larger than ${MAX_MB} MB.`);
-    const ext = `.${f.name.split(".").pop()?.toLowerCase()}`;
-    if (!ACCEPT.split(",").includes(ext)) return setError("Unsupported format. Use an audio or video file.");
+    const dot = f.name.lastIndexOf(".");
+    const ext = dot >= 0 ? f.name.slice(dot).toLowerCase() : "";
+    if (!ext || !ACCEPT.split(",").includes(ext)) return setError("Unsupported format. Use an audio or video file.");
     setFile(f);
     if (!title) setTitle(f.name.replace(/\.[^.]+$/, ""));
   }
