@@ -63,11 +63,21 @@ export function DashboardPage() {
             ) : (
               <>
                 <Stat label="Sessions" value={String(stats.data.sessions_total)} hint={`${stats.data.sessions_completed} completed`} icon={ListVideo} />
-                <Stat label="Speech analysed" value={`${(stats.data.hours_analyzed * 60).toFixed(1)} min`} hint="across all sessions" icon={Clock3} />
+                <Stat
+                  label="Speech analysed"
+                  value={`${(Number.isFinite(stats.data.hours_analyzed) ? Math.max(0, stats.data.hours_analyzed) * 60 : 0).toFixed(1)} min`}
+                  hint="across all sessions"
+                  icon={Clock3}
+                />
                 <Stat label="Alerts" value={String(stats.data.alerts_total)} hint={`${stats.data.critical_alerts} critical`} icon={BellRing} />
                 <Stat
                   label="Negative share"
-                  value={pct(["angry", "sad", "fear", "disgust"].reduce((a, e) => a + (stats.data!.emotion_distribution[e] ?? 0), 0))}
+                  value={pct(
+                    Math.min(
+                      1,
+                      Math.max(0, ["angry", "sad", "fear", "disgust"].reduce((a, e) => a + (stats.data!.emotion_distribution?.[e] ?? 0), 0)),
+                    ),
+                  )}
                   hint="of labelled speech time"
                   icon={AlertOctagon}
                 />
