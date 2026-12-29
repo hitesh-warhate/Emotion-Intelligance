@@ -77,19 +77,28 @@ export function SystemPage() {
                         </thead>
                         <tbody className="divide-y divide-border">
                           {Object.entries(cv).map(([k, v]) => {
-                            const w = v.weights as unknown as Record<string, number>;
+                            const w = (v.weights ?? {}) as unknown as Partial<Record<string, number>>;
+                            const wa = Math.max(0, Math.min(1, w.audio ?? 0));
+                            const wt = Math.max(0, Math.min(1, w.text ?? 0));
+                            const wv = Math.max(0, Math.min(1, w.visual ?? 0));
                             return (
                               <tr key={k}>
                                 <td className="px-4 py-2">{SCENARIO_LABEL[k] ?? k}</td>
                                 <td className="num px-4 py-2 text-right font-medium">
-                                  {v.macro_f1.mean.toFixed(3)} <span className="text-2xs text-faint">± {v.macro_f1.std.toFixed(3)}</span>
+                                  {v.macro_f1 ? (
+                                    <>
+                                      {v.macro_f1.mean.toFixed(3)} <span className="text-2xs text-faint">± {v.macro_f1.std.toFixed(3)}</span>
+                                    </>
+                                  ) : (
+                                    "—"
+                                  )}
                                 </td>
-                                <td className="num px-4 py-2 text-right text-muted">{v.ece.mean.toFixed(3)}</td>
+                                <td className="num px-4 py-2 text-right text-muted">{v.ece ? v.ece.mean.toFixed(3) : "—"}</td>
                                 <td className="hidden px-4 py-2 md:table-cell">
-                                  <div className="flex h-2 w-40 overflow-hidden rounded-full bg-subtle" role="img" aria-label={`weights voice ${w.audio}, words ${w.text}, face ${w.visual}`}>
-                                    <div style={{ width: `${w.audio * 100}%`, background: "#0072B2" }} />
-                                    <div style={{ width: `${w.text * 100}%`, background: "#E69F00" }} />
-                                    <div style={{ width: `${w.visual * 100}%`, background: "#009E73" }} />
+                                  <div className="flex h-2 w-40 overflow-hidden rounded-full bg-subtle" role="img" aria-label={`weights voice ${wa}, words ${wt}, face ${wv}`}>
+                                    <div style={{ width: `${wa * 100}%`, background: "#0072B2" }} />
+                                    <div style={{ width: `${wt * 100}%`, background: "#E69F00" }} />
+                                    <div style={{ width: `${wv * 100}%`, background: "#009E73" }} />
                                   </div>
                                 </td>
                               </tr>
