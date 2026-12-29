@@ -160,7 +160,8 @@ def upload_media(
         dest.unlink(missing_ok=True)
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, str(exc)) from exc
     if not s.title:
-        s.title = (file.filename or "Recording")[:200]
+        base_name = (file.filename or "").replace("\\", "/").rsplit("/", 1)[-1].strip()
+        s.title = (base_name or "Recording")[:200]
     db.commit()
     start_analysis(s.id, dest)
     db.refresh(s)
