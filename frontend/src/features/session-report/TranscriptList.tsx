@@ -28,8 +28,9 @@ export function TranscriptList({
       {segments.map((s) => (
         <li key={s.id}>
           <button
+            type="button"
             onClick={() => onSelect(s)}
-            aria-current={selectedId === s.id}
+            aria-current={selectedId === s.id ? "true" : undefined}
             className={clsx(
               "grid w-full grid-cols-[52px_1fr] gap-3 border-l-2 px-4 py-2.5 text-left transition-colors hover:bg-subtle",
               selectedId === s.id ? "bg-subtle" : "",
