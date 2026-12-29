@@ -54,18 +54,19 @@ export function SegmentInspector({ segment }: { segment: Segment | null }) {
         <div>
           <div className="label mb-2">Probabilities</div>
           <div className="flex h-2.5 overflow-hidden rounded-full bg-subtle" role="img" aria-label="Emotion probability breakdown">
-            {EMOTIONS.map((e) => (
-              <div key={e} style={{ width: `${s.probabilities[e] * 100}%`, background: EMOTION_COLOR[e] }} title={`${EMOTION_LABEL[e]} ${pct(s.probabilities[e])}`} />
-            ))}
+            {EMOTIONS.map((e) => {
+              const p = s.probabilities?.[e] ?? 0;
+              return <div key={e} style={{ width: `${Math.max(0, Math.min(1, p)) * 100}%`, background: EMOTION_COLOR[e] }} title={`${EMOTION_LABEL[e]} ${pct(p)}`} />;
+            })}
           </div>
           <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-4">
             {[...EMOTIONS]
-              .sort((a, b) => s.probabilities[b] - s.probabilities[a])
+              .sort((a, b) => (s.probabilities?.[b] ?? 0) - (s.probabilities?.[a] ?? 0))
               .slice(0, 4)
               .map((e) => (
                 <span key={e} className="flex justify-between gap-2">
                   <span className="text-muted">{EMOTION_LABEL[e]}</span>
-                  <span className="num font-medium">{pct(s.probabilities[e])}</span>
+                  <span className="num font-medium">{pct(s.probabilities?.[e] ?? 0)}</span>
                 </span>
               ))}
           </div>
@@ -75,16 +76,16 @@ export function SegmentInspector({ segment }: { segment: Segment | null }) {
           <div className="label mb-2">Modalities · reliability and fusion weight</div>
           <ul className="space-y-3">
             {MODALITIES.map((m) => {
-              const info = s.modalities[m];
+              const info = s.modalities?.[m];
               const Icon = ICON[m];
               return (
-                <li key={m} className={clsx("rounded border border-border p-2.5", !info.available && "opacity-60")}>
+                <li key={m} className={clsx("rounded border border-border p-2.5", !info?.available && "opacity-60")}>
                   <div className="flex items-center justify-between gap-2">
                     <span className="flex items-center gap-2 text-xs font-medium">
                       <Icon className="h-3.5 w-3.5 text-muted" aria-hidden />
                       {MODALITY_LABEL[m]}
                     </span>
-                    {info.available ? (
+                    {info?.available ? (
                       <span className="flex items-center gap-2 text-xs">
                         <span className="text-muted">says</span>
                         <EmotionChip emotion={info.emotion} />
@@ -93,7 +94,7 @@ export function SegmentInspector({ segment }: { segment: Segment | null }) {
                       <Badge>Unavailable</Badge>
                     )}
                   </div>
-                  {info.available && (
+                  {info?.available && (
                     <div className="mt-2 grid grid-cols-[72px_1fr_36px] items-center gap-x-2 gap-y-1.5 text-2xs text-muted">
                       <span>Reliability</span>
                       <Meter value={info.reliability} label={`${MODALITY_LABEL[m]} reliability`} tone={info.reliability < 0.4 ? "danger" : info.reliability < 0.6 ? "warning" : "accent"} />
