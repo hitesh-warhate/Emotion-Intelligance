@@ -38,7 +38,11 @@ def load_runs(exp_dir: Path) -> list[dict]:
 
 
 def main() -> None:
+    if len(sys.argv) < 2:
+        raise SystemExit("Usage: python scripts/summarize_cv.py <experiment_dir>")
     exp_dir = Path(sys.argv[1])
+    if not exp_dir.is_dir():
+        raise SystemExit(f"Not a directory: {exp_dir}")
     runs = load_runs(exp_dir)
     if not runs:
         raise SystemExit(f"No completed runs in {exp_dir}")
@@ -52,7 +56,13 @@ def main() -> None:
     }
     for m in METRICS:
         values = [t[m] for r in runs for t in r["tests"] if m in t]
-        run_means = [np.mean([t[m] for t in r["tests"] if m in t]) for r in runs]
+        if not values:
+            continue
+        run_means = [
+            float(np.mean(vals))
+            for r in runs
+            if (vals := [t[m] for t in r["tests"] if m in t])
+        ]
         out["pooled"][m] = {
             "mean": round(float(np.mean(values)), 4),
             "std": round(float(np.std(values)), 4),
