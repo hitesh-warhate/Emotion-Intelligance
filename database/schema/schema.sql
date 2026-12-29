@@ -134,8 +134,8 @@ CREATE TABLE alerts (
     session_id    uuid           NOT NULL REFERENCES sessions(id) ON DELETE CASCADE,
     rule          text           NOT NULL,
     severity      alert_severity NOT NULL DEFAULT 'warning',
-    start_ms      integer        NOT NULL,
-    end_ms        integer,
+    start_ms      integer        NOT NULL CHECK (start_ms >= 0),
+    end_ms        integer        CHECK (end_ms IS NULL OR end_ms >= start_ms),
     message       text           NOT NULL,
     acknowledged  boolean        NOT NULL DEFAULT false,
     created_at    timestamptz    NOT NULL DEFAULT now()
