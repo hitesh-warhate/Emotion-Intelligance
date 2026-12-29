@@ -297,3 +297,41 @@ def test_dashboard_stats_ignores_non_numeric_reliability(client: TestClient) -> 
     resp = client.get("/api/v1/dashboard/stats", headers=h)
     assert resp.status_code == 200
     assert resp.json()["mean_reliability"]["audio"] >= 0.0
+
+
+def test_health_returns_503_on_database_error(client: TestClient) -> None:
+    from sqlalchemy.exc import OperationalError
+
+    from app.db.session import get_db
+
+    class BrokenDB:
+        def execute(self, *_args, **_kwargs):
+            raise OperationalError("SELECT 1", {}, Exception("db down"))
+
+    def broken_dep():
+        yield BrokenDB()
+
+    client.app.dependency_overrides[get_db] = broken_dep
+    try:
+        resp = client.get("/api/v1/health")
+        assert resp.status_code == 503
+        assert resp.json()["detail"] == "Database unavailable"
+    finally:
+        client.app.dependency_overrides.pop(get_db, None)
+
+
+def test_upload_media_strips_directory_prefix_from_title(client: TestClient, monkeypatch) -> None:
+    from app.api.v1.routes import sessions as sessions_mod
+
+    monkeypatch.setattr(sessions_mod, "validate_media", lambda *_args, **_kwargs: {})
+    monkeypatch.setattr(sessions_mod, "start_analysis", lambda *_args, **_kwargs: None)
+    h = auth(client, "agent1@test.io")
+    r = client.post("/api/v1/sessions", headers=h, json={"mode": "upload", "consent": True})
+    sid = r.json()["id"]
+    resp = client.post(
+        f"/api/v1/sessions/{sid}/media",
+        headers=h,
+        files={"file": (r"..\..\secret\call.wav", b"dummy", "audio/wav")},
+    )
+    assert resp.status_code == 202
+    assert resp.json()["title"] == "call.wav"

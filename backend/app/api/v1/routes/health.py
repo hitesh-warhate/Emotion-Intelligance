@@ -1,7 +1,8 @@
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import text
+from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.deps import DB, require_role
 from app.core.config import get_settings
@@ -16,7 +17,10 @@ router = APIRouter(tags=["system"])
 def health(db: DB) -> dict[str, Any]:
     """Liveness + readiness: database reachable, model bundle present."""
     settings = get_settings()
-    db.execute(text("SELECT 1"))
+    try:
+        db.execute(text("SELECT 1"))
+    except SQLAlchemyError as exc:
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "Database unavailable") from exc
     model = InferenceEngine.status()
     return {
         "status": "ok",
