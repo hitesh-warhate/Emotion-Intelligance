@@ -24,6 +24,8 @@ def add_noise(
     y: np.ndarray, snr_db: float, rng: np.random.Generator, color: str = "pink"
 ) -> np.ndarray:
     """Additive noise at a target signal-to-noise ratio (dB)."""
+    if y.size == 0:
+        return y.astype(np.float32)
     signal_power = np.mean(y**2) + 1e-12
     noise = colored_noise(y.size, rng, color)
     noise *= np.sqrt(signal_power / 10 ** (snr_db / 10)) / (noise.std() + 1e-12)
@@ -32,11 +34,15 @@ def add_noise(
 
 def clip_audio(y: np.ndarray, threshold: float = 0.02) -> np.ndarray:
     """Hard clipping (e.g. an overdriven microphone)."""
+    if threshold <= 0:
+        raise ValueError("threshold must be positive")
     return (np.clip(y, -threshold, threshold) / threshold * 0.5).astype(np.float32)
 
 
 # ----------------------------------------------------------------------------- video (face crops)
 def blur_faces(crops: np.ndarray, sigma: float = 4.0) -> np.ndarray:
+    if len(crops) == 0:
+        return crops.copy()
     import cv2
 
     k = int(6 * sigma) | 1
@@ -55,9 +61,12 @@ def darken_faces(
 def occlude_faces(crops: np.ndarray, rng: np.random.Generator, frac: float = 0.5) -> np.ndarray:
     """Cover a random half of the face (hand, mask, object) in every frame."""
     out = crops.copy()
-    n, h, w, _ = out.shape
+    if len(out) == 0:
+        return out
+    clamped = float(np.clip(frac, 0.0, 1.0))
+    _n, h, _w, _ = out.shape
     lower = rng.random() < 0.5  # lower half (mouth) or upper half (eyes) occluded
-    rows = slice(int(h * (1 - frac)), h) if lower else slice(0, int(h * frac))
+    rows = slice(int(h * (1 - clamped)), h) if lower else slice(0, int(h * clamped))
     out[:, rows, :, :] = rng.integers(0, 60)
     return out
 
@@ -65,6 +74,8 @@ def occlude_faces(crops: np.ndarray, rng: np.random.Generator, frac: float = 0.5
 # ----------------------------------------------------------------------------- text
 def drop_words(text: str, rate: float, rng: np.random.Generator) -> str:
     """Simulate ASR deletions: drop each word with probability ``rate``."""
+    if not 0.0 <= rate <= 1.0:
+        raise ValueError("rate must be between 0 and 1")
     words = text.split()
     kept = [w for w in words if rng.random() >= rate]
     return " ".join(kept)
