@@ -67,7 +67,9 @@ def analyse(run_dir: Path, experiment: str, folds: int, seed: int) -> dict:
             "macro_f1_by_gender": {gender: _f1(y, pred, g == gender) for gender in sorted(set(g))},
             "accuracy_all": round(float((pred == y).mean()), 4),
             "coverage": round(float(keep.mean()), 4),
-            "selective_accuracy": round(float((pred[keep] == y[keep]).mean()), 4),
+            "selective_accuracy": round(float((pred[keep] == y[keep]).mean()), 4)
+            if keep.any()
+            else None,
             "abstained_accuracy": round(float((pred[~keep] == y[~keep]).mean()), 4)
             if (~keep).any()
             else None,
