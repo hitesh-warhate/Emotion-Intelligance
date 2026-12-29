@@ -6,6 +6,8 @@ from torch import nn
 
 def lengths_to_mask(lengths: torch.Tensor, max_len: int) -> torch.Tensor:
     """Boolean mask [B, T], True for valid frames."""
+    if max_len < 0:
+        raise ValueError("max_len must be non-negative")
     return torch.arange(max_len, device=lengths.device)[None, :] < lengths[:, None]
 
 
@@ -22,7 +24,8 @@ class AttentiveStatsPooling(nn.Module):
     def forward(self, x: torch.Tensor, mask: torch.Tensor) -> torch.Tensor:
         scores = self.attention(x).squeeze(-1)  # [B, T]
         scores = scores.masked_fill(~mask, torch.finfo(scores.dtype).min)
-        w = torch.softmax(scores.float(), dim=1).to(x.dtype).unsqueeze(-1)  # [B, T, 1]
+        w = torch.softmax(scores.float(), dim=1) * mask.float()
+        w = (w / w.sum(dim=1, keepdim=True).clamp_min(1e-9)).to(x.dtype).unsqueeze(-1)
         mean = (w * x).sum(dim=1)
         var = (w * (x - mean.unsqueeze(1)) ** 2).sum(dim=1)
         std = torch.sqrt(var.clamp_min(1e-6))
