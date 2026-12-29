@@ -30,7 +30,10 @@ def test_access_token_roundtrip() -> None:
 
 def test_access_token_rejects_tampered_and_expired() -> None:
     token, _ = create_access_token("user-123", "agent")
-    tampered = token[:-1] + ("A" if token[-1] != "A" else "B")
+    header, payload, signature = token.split(".")
+    # Flip the first character of the signature (the last base64url char has unused padding bits).
+    bad_sig = ("A" if signature[0] != "A" else "B") + signature[1:]
+    tampered = f"{header}.{payload}.{bad_sig}"
     with pytest.raises(jwt.PyJWTError):
         decode_access_token(tampered)
 
