@@ -31,7 +31,11 @@ def _facts(summary: dict[str, Any], alerts: list[dict[str, Any]]) -> dict[str, A
         "mean_valence_minus1_to_1": summary.get("mean_valence"),
         "mean_modality_reliability_0_to_1": summary.get("mean_reliability", {}),
         "alerts": [
-            {"rule": a["rule"], "severity": a["severity"], "start_s": a["start_ms"] // 1000}
+            {
+                "rule": a["rule"],
+                "severity": a["severity"],
+                "start_s": max(0, a.get("start_ms", 0)) // 1000,
+            }
             for a in alerts
         ],
     }
@@ -65,7 +69,7 @@ def add_narrative(summary: dict[str, Any], alerts: list[dict[str, Any]]) -> dict
     """Return the summary with `narrative` / `narrative_source` set (never raises)."""
     settings = get_settings()
     narrative, source = None, "rules"
-    if settings.llm_provider == "anthropic" and summary.get("distribution"):
+    if settings.llm_provider.strip().lower() == "anthropic" and summary.get("distribution"):
         try:
             narrative = _anthropic_narrative(_facts(summary, alerts))
             source = settings.llm_model if narrative else "rules"

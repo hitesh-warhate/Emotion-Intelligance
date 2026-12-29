@@ -45,3 +45,15 @@ def test_provider_success_and_only_aggregates_are_sent(monkeypatch) -> None:
     assert out["narrative_source"] == get_settings().llm_model
     assert "headline" not in seen and "texts" not in seen
     assert seen["alerts"] == [{"rule": "sustained_anger", "severity": "critical", "start_s": 12}]
+
+
+def test_provider_matching_is_case_and_whitespace_insensitive(monkeypatch) -> None:
+    monkeypatch.setattr(get_settings(), "llm_provider", "  Anthropic  ")
+    monkeypatch.setattr(narrative, "_anthropic_narrative", lambda _facts: "Summary.")
+    out = narrative.add_narrative(
+        SUMMARY, [{"rule": "sustained_anger", "severity": "critical", "start_ms": -5000}]
+    )
+    assert out["narrative"] == "Summary."
+    assert narrative._facts(SUMMARY, [{"rule": "x", "severity": "info", "start_ms": -5000}])[
+        "alerts"
+    ] == [{"rule": "x", "severity": "info", "start_s": 0}]
