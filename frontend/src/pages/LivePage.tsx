@@ -8,7 +8,7 @@ import { Badge, Button, Card, CardHeader, EmotionChip, EmptyState, Meter } from 
 import { useLiveSession } from "@/features/live-session/useLiveSession";
 import { SegmentInspector } from "@/features/session-report/SegmentInspector";
 import { TranscriptList } from "@/features/session-report/TranscriptList";
-import { emotionColor, MODALITIES, MODALITY_LABEL } from "@/lib/emotions";
+import { emotionColor, emotionLabel, MODALITIES, MODALITY_LABEL } from "@/lib/emotions";
 import { clock, pct } from "@/lib/format";
 import type { Modality, Segment } from "@/types/api";
 
@@ -128,7 +128,7 @@ export function LivePage() {
                     <div className="absolute bottom-3 left-3 rounded-md bg-black/65 px-3 py-2 text-white backdrop-blur-sm" aria-live="polite">
                       <div className="flex items-center gap-2 text-base font-semibold">
                         <span className="h-2.5 w-2.5 rounded-full" style={{ background: emotionColor(latest.emotion) }} />
-                        {latest.abstained ? "Uncertain" : latest.emotion[0].toUpperCase() + latest.emotion.slice(1)}
+                        {latest.abstained ? "Uncertain" : emotionLabel(latest.emotion)}
                         <span className="num text-xs font-normal text-white/70">{pct(latest.confidence)}</span>
                       </div>
                     </div>
@@ -160,7 +160,7 @@ export function LivePage() {
                     </div>
                     <ul className="space-y-3">
                       {MODALITIES.map((m) => {
-                        const info = latest.modalities[m];
+                        const info = latest.modalities?.[m];
                         const Icon = MOD_ICON[m];
                         return (
                           <li key={m} className="grid grid-cols-[76px_1fr_38px] items-center gap-2 text-xs">
@@ -168,12 +168,12 @@ export function LivePage() {
                               <Icon className="h-3.5 w-3.5" aria-hidden />
                               {MODALITY_LABEL[m]}
                             </span>
-                            {info.available ? (
+                            {info?.available ? (
                               <Meter value={info.weight} label={`${MODALITY_LABEL[m]} weight`} />
                             ) : (
                               <span className="text-faint">unavailable</span>
                             )}
-                            <span className="num text-right">{info.available ? pct(info.weight) : ""}</span>
+                            <span className="num text-right">{info?.available ? pct(info.weight) : ""}</span>
                           </li>
                         );
                       })}
