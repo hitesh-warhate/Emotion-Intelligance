@@ -107,12 +107,13 @@ const STATUS_TONE: Record<string, Tone> = {
 };
 
 export function StatusBadge({ status }: { status: string }) {
+  const label = status ? status[0].toUpperCase() + status.slice(1) : "Unknown";
   return (
     <Badge tone={STATUS_TONE[status] ?? "neutral"}>
       {(status === "processing" || status === "queued") && (
         <span className="h-1.5 w-1.5 animate-pulse-dot rounded-full bg-current" aria-hidden />
       )}
-      {status[0].toUpperCase() + status.slice(1)}
+      {label}
     </Badge>
   );
 }
@@ -148,6 +149,7 @@ export function Meter({
   tone?: "accent" | "danger" | "warning";
   muted?: boolean;
 }) {
+  const clamped = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0;
   const color = muted ? "bg-faint/40" : tone === "danger" ? "bg-danger" : tone === "warning" ? "bg-warning" : "bg-accent";
   return (
     <div
@@ -155,10 +157,10 @@ export function Meter({
       aria-label={label}
       aria-valuemin={0}
       aria-valuemax={100}
-      aria-valuenow={Math.round(value * 100)}
+      aria-valuenow={Math.round(clamped * 100)}
       className="h-1.5 w-full overflow-hidden rounded-full bg-subtle"
     >
-      <div className={clsx("h-full rounded-full transition-[width] duration-500", color)} style={{ width: `${Math.max(0, Math.min(1, value)) * 100}%` }} />
+      <div className={clsx("h-full rounded-full transition-[width] duration-500", color)} style={{ width: `${clamped * 100}%` }} />
     </div>
   );
 }
