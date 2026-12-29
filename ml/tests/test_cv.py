@@ -58,3 +58,16 @@ def test_run_cv_end_to_end(synthetic_ravdess: Path, tmp_path: Path) -> None:
     assert len(result["folds"]) == 3
     assert 0.0 <= result["summary"]["macro_f1"]["mean"] <= 1.0
     assert (tmp_path / "out" / "leaderboard.csv").exists()
+
+
+def test_speaker_folds_and_fold_manifest_validate_bounds(synthetic_ravdess: Path) -> None:
+    import pytest
+
+    df = build_manifest({"ravdess": synthetic_ravdess})
+    with pytest.raises(ValueError, match="at least 2"):
+        speaker_folds(df, 1)
+    fold_of = speaker_folds(df, 3)
+    with pytest.raises(ValueError, match="at least 2"):
+        fold_manifest(df, fold_of, 0, 1)
+    with pytest.raises(ValueError, match="fold must be"):
+        fold_manifest(df, fold_of, 3, 3)

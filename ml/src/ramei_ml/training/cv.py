@@ -26,6 +26,8 @@ METRICS = ("weighted_accuracy", "unweighted_accuracy", "macro_f1", "ece")
 
 def speaker_folds(manifest: pd.DataFrame, k: int, seed: int = 42) -> dict[str, int]:
     """Map speaker_id -> fold, dealing each (dataset, gender) stratum round-robin."""
+    if k < 2:
+        raise ValueError("k must be at least 2")
     rng = np.random.default_rng(seed)
     speakers = manifest[["dataset", "speaker_id", "gender"]].drop_duplicates()
     speakers = speakers.assign(gender=speakers["gender"].fillna("unknown"))
@@ -43,6 +45,10 @@ def speaker_folds(manifest: pd.DataFrame, k: int, seed: int = 42) -> dict[str, i
 def fold_manifest(
     manifest: pd.DataFrame, fold_of: dict[str, int], fold: int, k: int
 ) -> pd.DataFrame:
+    if k < 2:
+        raise ValueError("k must be at least 2")
+    if not 0 <= fold < k:
+        raise ValueError(f"fold must be in [0, {k})")
     folds = manifest["speaker_id"].map(fold_of)
     split = np.where(folds == fold, "test", np.where(folds == (fold + 1) % k, "val", "train"))
     return manifest.assign(split=split)
