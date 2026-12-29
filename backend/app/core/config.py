@@ -3,7 +3,7 @@
 from functools import lru_cache
 from pathlib import Path
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[2]
@@ -26,11 +26,11 @@ class Settings(BaseSettings):
 
     jwt_secret: str = "dev-only-change-me"  # noqa: S105 - refused outside local, see below
     jwt_algorithm: str = "HS256"
-    access_token_minutes: int = 60 * 8
+    access_token_minutes: int = Field(default=60 * 8, ge=1)
 
     upload_dir: Path = BACKEND_ROOT / "uploads"
-    max_upload_mb: int = 200
-    max_upload_minutes: int = 60
+    max_upload_mb: int = Field(default=200, ge=1)
+    max_upload_minutes: int = Field(default=60, ge=1)
     store_raw_media: bool = False  # PRD privacy default: delete uploads after analysis
 
     model_bundle_dir: Path = REPO_ROOT / "ml" / "artifacts" / "bundles"
@@ -42,7 +42,7 @@ class Settings(BaseSettings):
     llm_provider: str = ""  # "" | "anthropic"
     llm_model: str = "claude-opus-5-5"
     llm_api_key: str = ""
-    llm_timeout_s: float = 20.0
+    llm_timeout_s: float = Field(default=20.0, gt=0)
 
     @field_validator("upload_dir", "model_bundle_dir")
     @classmethod
