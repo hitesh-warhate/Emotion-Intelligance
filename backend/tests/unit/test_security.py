@@ -50,3 +50,10 @@ def test_access_token_rejects_tampered_and_expired() -> None:
     )
     with pytest.raises(jwt.ExpiredSignatureError):
         decode_access_token(expired)
+
+
+def test_require_role_rejects_unknown_role() -> None:
+    from app.api.deps import require_role
+
+    with pytest.raises(ValueError, match="Unknown role"):
+        require_role("superadmin")

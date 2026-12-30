@@ -41,6 +41,9 @@ CurrentUser = Annotated[User, Depends(current_user)]
 
 
 def require_role(minimum: str) -> Callable[[User], User]:
+    if minimum not in ROLE_RANK:
+        raise ValueError(f"Unknown role '{minimum}'. Expected one of: {sorted(ROLE_RANK)}")
+
     def check(user: CurrentUser) -> User:
         if ROLE_RANK.get(user.role, 0) < ROLE_RANK[minimum]:
             raise HTTPException(status.HTTP_403_FORBIDDEN, f"Requires {minimum} role")
