@@ -30,6 +30,14 @@ def test_fix_length() -> None:
     assert fix_length(np.ones(10), 4).shape == (4,)
     padded = fix_length(np.ones(3), 5)
     assert padded.tolist() == [1, 1, 1, 0, 0]
+    with pytest.raises(ValueError, match="non-negative"):
+        fix_length(np.ones(3), -1)
+
+
+def test_preprocess_sanitizes_non_finite_samples() -> None:
+    y = np.array([0.0, float("nan"), float("inf"), -float("inf"), 0.2], dtype=np.float32)
+    out = preprocess(y, AudioConfig())
+    assert np.isfinite(out).all()
 
 
 def test_feature_shapes() -> None:

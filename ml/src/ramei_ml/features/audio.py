@@ -24,7 +24,7 @@ def load_audio(path: str | Path, cfg: AudioConfig = AudioConfig()) -> np.ndarray
 
 
 def preprocess(y: np.ndarray, cfg: AudioConfig = AudioConfig()) -> np.ndarray:
-    y = y.astype(np.float32)
+    y = np.nan_to_num(y.astype(np.float32), nan=0.0, posinf=0.0, neginf=0.0)
     if y.size == 0:
         return y
     trimmed, _ = librosa.effects.trim(y, top_db=cfg.trim_top_db)
@@ -39,6 +39,8 @@ def preprocess(y: np.ndarray, cfg: AudioConfig = AudioConfig()) -> np.ndarray:
 
 def fix_length(y: np.ndarray, n_samples: int) -> np.ndarray:
     """Center-crop or zero-pad (right) to exactly n_samples."""
+    if n_samples < 0:
+        raise ValueError("n_samples must be non-negative")
     if y.size >= n_samples:
         start = (y.size - n_samples) // 2
         return y[start : start + n_samples]
