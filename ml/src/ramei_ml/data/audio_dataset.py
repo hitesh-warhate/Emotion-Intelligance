@@ -63,6 +63,8 @@ class WaveformDataset(Dataset):
     ) -> None:
         self.files = list(cache_files)
         self.labels = manifest["emotion"].map(EMOTION_TO_ID).to_numpy()
+        if len(self.files) != len(self.labels):
+            raise ValueError("cache_files length must match manifest rows")
         self.sample_rate = sample_rate
         self.train = train
         self.augment = augment or AugmentConfig()
@@ -95,6 +97,8 @@ def collate_waveforms(
     batch: list[tuple[torch.Tensor, int]],
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """Right-pad to the longest clip. Returns (waves [B, T], lengths [B], labels [B])."""
+    if not batch:
+        raise ValueError("batch must not be empty")
     lengths = torch.tensor([w.numel() for w, _ in batch], dtype=torch.long)
     waves = torch.zeros(len(batch), int(lengths.max()))
     for i, (w, _) in enumerate(batch):

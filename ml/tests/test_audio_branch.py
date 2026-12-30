@@ -72,6 +72,8 @@ def test_collate_pads_and_reports_lengths() -> None:
     assert lengths.tolist() == [3, 5]
     assert waves[0, 3:].abs().sum() == 0
     assert labels.tolist() == [1, 2]
+    with pytest.raises(ValueError, match="empty"):
+        collate_waveforms([])
 
 
 def test_waveform_cache_and_dataset(synthetic_ravdess: Path, tmp_path: Path) -> None:
