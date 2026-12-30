@@ -47,6 +47,10 @@ class CNN1D(nn.Module):
 
     def __init__(self, in_channels: int, num_classes: int, dropout: float = 0.3) -> None:
         super().__init__()
+        if in_channels < 1 or num_classes < 1:
+            raise ValueError("in_channels and num_classes must be positive")
+        if not 0.0 <= dropout < 1.0:
+            raise ValueError("dropout must be in [0, 1)")
 
         def block(c_in: int, c_out: int, pool: int) -> nn.Sequential:
             return nn.Sequential(

@@ -46,6 +46,15 @@ def test_cnn_forward_shape() -> None:
     assert model(torch.randn(2, 120, 301)).shape == (2, 7)
 
 
+def test_cnn_validates_hyperparameters() -> None:
+    with pytest.raises(ValueError, match="positive"):
+        CNN1D(in_channels=0, num_classes=7)
+    with pytest.raises(ValueError, match="positive"):
+        CNN1D(in_channels=120, num_classes=0)
+    with pytest.raises(ValueError, match="dropout"):
+        CNN1D(in_channels=120, num_classes=7, dropout=1.0)
+
+
 @pytest.mark.parametrize("model", ["mlp", "cnn1d"])
 def test_baseline_run_end_to_end(model: str, synthetic_ravdess: Path, tmp_path: Path) -> None:
     manifest_path = tmp_path / "manifest.csv"
