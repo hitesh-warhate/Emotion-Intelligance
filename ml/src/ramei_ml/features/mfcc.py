@@ -112,8 +112,8 @@ def extract_manifest_features(
     paths = manifest["path"].tolist()
     cache = cache_dir / f"mfcc_{_cache_key(paths, cfg)}.npz"
     if cache.exists():
-        data = np.load(cache)
-        return data["stats"], data["seq"]
+        with np.load(cache) as data:
+            return data["stats"], data["seq"]
     results = Parallel(n_jobs=n_jobs, prefer="processes")(
         delayed(_extract_one)(p, cfg) for p in paths
     )
